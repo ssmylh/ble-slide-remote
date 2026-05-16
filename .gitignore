@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# XcodeGen-generated project files
+*.xcodeproj/
+*.xcworkspace/
+
+# Xcode user-specific files
+**/xcuserdata/
+*.xcuserstate
+
+# Build artifacts
+build/
+DerivedData/
+
+# SwiftPM local build artifacts
+.build/
+
+# Misc Xcode metadata often machine-specific
+*.moved-aside
+*.xccheckout
+*.xcscmblueprint

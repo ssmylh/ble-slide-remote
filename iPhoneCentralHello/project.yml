@@ -1,0 +1,22 @@
+name: iPhoneCentralHello
+options:
+  minimumXcodeGenVersion: 2.45.0
+settings:
+  base:
+    PRODUCT_BUNDLE_IDENTIFIER: com.ssmylh.iphonecentralhello
+targets:
+  iPhoneCentralHello:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - Sources/iPhoneCentralHello
+    settings:
+      base:
+        PRODUCT_NAME: iPhoneCentralHello
+        SWIFT_VERSION: 6.0
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "BLE Central testing to discover and connect to Mac"
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"

@@ -103,17 +103,19 @@ final class PeripheralViewModel: NSObject, ObservableObject, CBPeripheralManager
         peripheralManager.stopAdvertising()
         peripheralManager.removeAllServices()
 
+        // Enforce encrypted BLE link for read and notify access.
         let characteristic = CBMutableCharacteristic(
             type: characteristicUUID,
-            properties: [.read, .notify],
+            properties: [.read, .notify, .notifyEncryptionRequired],
             value: nil,
-            permissions: [.readable]
+            permissions: [.readEncryptionRequired]
         )
         messageCharacteristic = characteristic
 
         let service = CBMutableService(type: serviceUUID, primary: true)
         service.characteristics = [characteristic]
         peripheralManager.add(service)
+        appendLog("Published characteristic with encrypted read/notify required")
     }
 
     private func appendLog(_ text: String) {

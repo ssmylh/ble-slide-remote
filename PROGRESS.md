@@ -62,6 +62,93 @@
 
 ---
 
+## 次にやること：LE Secure Connections 対応（セキュリティ優先）
+
+方針: ペイロード平文のままでも、リンク層で暗号化 + 認証された状態で read/notify させる。
+
+### フェーズ 0：要件の確定（仕様確認）
+
+- [x] CoreBluetooth で「暗号化必須」にできる項目を確認
+- [x] CoreBluetooth で「認証（MITM）必須」にできる項目を確認
+- [x] macOS + iOS の組み合わせで出るペアリング UI（Numeric Comparison / Passkey Entry）の実機挙動を確認
+  - ダイアログは Mac 側に表示された（Numeric Comparison）
+  - 拒否すると iPhone 側に Value update error / Notification state error が出ることを確認
+
+実施手順（この順で実行）:
+
+1. CoreBluetooth の API で使う protection level を確定する（read/write/notify/indicate）
+2. 未ペアリング状態を作る（Mac/iPhone 両方のペアリング情報を削除）
+3. iPhone から接続し、初回にペアリング UI が出るかを確認する
+4. ペアリング拒否時の挙動を確認する（接続失敗または read/notify 不可）
+5. ペアリング承認時の挙動を確認する（read/notify 成功）
+6. 2 回目接続で再ペアリング不要かを確認する
+
+判定メモ（フェーズ 0 の終了条件）:
+
+- 「暗号化必須」は Characteristic permissions/properties で強制できる
+- Association Model（Numeric Comparison 固定など）はアプリから固定できず、OS とデバイス能力に依存する
+- 本プロジェクトでは「暗号化必須 + 実機で出る UI を受け入れる」を採用する
+
+**ペアリング（ボンディング）の範囲:**
+
+- **ペアリングの有効範囲**: デバイス間（デバイス間に一度確立された暗号化鍵は再接続時に再利用される）
+- **暗号化必須の適用範囲**: 各 Characteristic の permissions/properties（一度ペアリング済みなら、その鍵を使って暗号化が必須の属性全てにアクセス可能）
+- つまり、Service UUID や Characteristic UUID に紐付くのではなく、BLE リンク層に紐付く
+
+実施ログ:
+
+| 日時 | 端末状態 | 操作 | 結果 | 判定 |
+|------|----------|------|------|------|
+| 2026-05-16 | 未ペアリング | iPhone から接続 → Mac でペアリング拒否 | iPhone に Value update error / Notification state error | OK |
+| 2026-05-16 | 未ペアリング | iPhone から接続 → Mac でペアリング承認 | iPhone に Received message 表示、双方で「接続済み」 | OK |
+| 2026-05-16 | 既ペアリング | アプリ再起動後に再接続 | UI なしで Received message 表示 | OK |
+| 2026-05-16 | 既ペアリング | iPhone と Mac 再起動後に再接続 | UI なしで Received message 表示 | OK |
+| 2026-05-16 | 未ペアリング | iPhone から接続 → Mac でペアリング拒否（異常系） | iPhone に Value update error / Notification state error、接続失敗ログを確認 | OK |
+| 2026-05-16 | ペアリング情報削除後 | Mac/iPhone のペアリング情報を削除して再接続 | 初回と同じ手順で再ペアリングし、Received message 表示 | OK |
+
+作業メモ（2026-05-16）:
+
+- フェーズ 1 のコード変更として、Mac Peripheral の Characteristic を encrypted read/notify 必須に変更する
+- 変更後は実機で「拒否時失敗 / 承認時成功」を確認してチェックを更新する
+
+### フェーズ 1：Mac Peripheral 側の保護設定
+
+- [x] Characteristic permissions を暗号化必須へ変更
+- [x] notify/read のいずれも非暗号化リンクで失敗することをログで可視化
+  - ペアリング拒否時に iPhone 側で Value update error / Notification state error を確認
+- [x] 既存の read + notify シナリオが暗号化後に動作することを確認
+設計メモ（なぜ Mac 側の変更が先か）:
+
+- アクセス制御の主体は Peripheral 側（Mac）で、Characteristic の properties/permissions で暗号化必須を強制できる
+- Central 側（iPhone）は Peripheral の制約に従って接続するため、最小要件としては Mac 側変更のみで成立する
+- ただし運用上は iPhone 側にも改善余地がある（失敗理由の詳細ログ、再試行導線、状態表示の明確化）
+
+### フェーズ 2：iPhone Central 側の接続フロー確認
+
+- [x] 初回接続時にペアリング UI が表示されることを確認
+  - Mac 側にダイアログが表示された
+- [x] 承認後に Service/Characteristic 探索が成功することを確認
+- [x] `Received message` まで到達することを確認
+
+### フェーズ 3：ボンディング再接続テスト
+
+- [x] 2 回目以降の接続で再ペアリング不要であることを確認
+- [x] iPhone 側でアプリ再起動後も再接続できることを確認
+- [x] Mac 再起動後にも再接続できることを確認
+
+### フェーズ 4：異常系テスト
+
+- [x] ペアリング拒否時に接続失敗ログが残ることを確認
+- [x] ペアリング情報削除後に初回と同じ手順で再ペアリングできることを確認
+
+### 完了条件
+
+- [x] 非暗号化では `read` / `notify` が通らない
+- [x] ペアリング承認後は `read` / `notify` が成功する
+- [x] 再接続時に期待どおりボンディングが再利用される
+
+---
+
 ## プロジェクトの場所（リポジトリルート基準）
 
 ```

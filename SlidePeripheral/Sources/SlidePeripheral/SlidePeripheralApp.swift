@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct iPhoneCentralHelloApp: App {
+struct SlidePeripheralApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()

@@ -16,7 +16,7 @@ final class PeripheralViewModel: NSObject, ObservableObject, CBPeripheralManager
     private let serviceUUID = CBUUID(string: "12345678-1234-5678-1234-56789ABCDEF0")
     private let characteristicUUID = CBUUID(string: "12345678-1234-5678-1234-56789ABCDEF1")
     private let commandCharacteristicUUID = CBUUID(string: "12345678-1234-5678-1234-56789ABCDEF2")
-    private let payload = Data("Hello from MacPeripheralHello".utf8)
+    private let payload = Data("SLIDE_REMOTE_READY".utf8)
 
     private var peripheralManager: CBPeripheralManager!
     private var messageCharacteristic: CBMutableCharacteristic?
@@ -71,7 +71,7 @@ final class PeripheralViewModel: NSObject, ObservableObject, CBPeripheralManager
 
         peripheral.startAdvertising([
             CBAdvertisementDataServiceUUIDsKey: [serviceUUID],
-            CBAdvertisementDataLocalNameKey: "MacPeripheralHello"
+            CBAdvertisementDataLocalNameKey: "SlidePeripheral"
         ])
     }
 
@@ -82,7 +82,7 @@ final class PeripheralViewModel: NSObject, ObservableObject, CBPeripheralManager
             return
         }
 
-        setStatus("Advertising as MacPeripheralHello")
+        setStatus("Advertising as SlidePeripheral")
         appendLog("Advertising started")
     }
 
@@ -229,7 +229,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Mac BLE Peripheral")
+            Text("BLE Slide Peripheral")
                 .font(.largeTitle)
 
             Text(viewModel.statusText)

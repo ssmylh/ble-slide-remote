@@ -4,12 +4,23 @@
 
 ---
 
+## 名称変更メモ（2026-05-17）
+
+- MacPeripheralHello → SlidePeripheral
+- iPhoneCentralHello → SlideRemote
+
+補足:
+- 2026-05-17 以前の実施ログは当時の旧名称のまま記載
+- 現在の手順・パス表記は新名称に更新
+
+---
+
 ## 構成
 
 | 役割 | デバイス | アプリ |
 |------|---------|--------|
-| BLE Peripheral（発信側） | Mac（開発機） | MacPeripheralHello |
-| BLE Central（受信側） | iPhone SE (iOS 26.2.1) | iPhoneCentralHello |
+| BLE Peripheral（発信側） | Mac（開発機） | SlidePeripheral |
+| BLE Central（受信側） | iPhone SE (iOS 26.2.1) | SlideRemote |
 
 ---
 
@@ -18,8 +29,8 @@
 - [x] Xcode 26.5 インストール・初期設定（iOS SDK ダウンロード済み）
 - [x] `xcode-select` を Xcode 本体に切り替え済み
 - [x] XcodeGen インストール済み（`/opt/homebrew/bin/xcodegen`）
-- [x] `MacPeripheralHello` 作成・Mac 実機で Hello, World 表示確認済み
-- [x] `iPhoneCentralHello` 作成・iPhone 実機で Hello, World 表示確認済み
+- [x] `SlidePeripheral` 作成・Mac 実機で Hello, World 表示確認済み
+- [x] `SlideRemote` 作成・iPhone 実機で Hello, World 表示確認済み
 - [x] iPhone の Developer Mode ON 済み
 - [x] iPhone の開発者証明書信頼設定済み（設定 → 一般 → VPN とデバイス管理）
 
@@ -31,7 +42,7 @@
 
 ### ステップ 1：Mac 側に Peripheral コードを追加
 
-`MacPeripheralHello` に CoreBluetooth の Peripheral 実装を追加する。
+`SlidePeripheral` に CoreBluetooth の Peripheral 実装を追加する。
 - [x] Service UUID: `12345678-1234-5678-1234-56789ABCDEF0`
 - [x] Characteristic UUID: `12345678-1234-5678-1234-56789ABCDEF1`
 - [x] サービス公開
@@ -41,7 +52,7 @@
 
 ### ステップ 2：iPhone 側に Central コードを追加
 
-`iPhoneCentralHello` に CoreBluetooth の Central 実装を追加する。
+`SlideRemote` に CoreBluetooth の Central 実装を追加する。
 - [x] UUID 指定スキャン
 - [x] デバイス検出をログ/画面に表示
 - [x] 接続
@@ -58,7 +69,7 @@
 
 - Mac アプリに `Advertising started` が出る
 - iPhone アプリに `Discovered:` と `Connected` が出る
-- iPhone アプリに `Received message: Hello from MacPeripheralHello` が出る
+- iPhone アプリに `Received message: Hello from SlidePeripheral` が出る
 
 ---
 
@@ -172,7 +183,7 @@
 
 - macOS の仕様により、CGEvent でキー入力を送るにはアクセシビリティ権限が必要
 - 設定場所: システム設定 → プライバシーとセキュリティ → アクセシビリティ
-- `MacPeripheralHello`（必要に応じて `Xcode` も）を追加して ON にする
+- `SlidePeripheral`（必要に応じて `Xcode` も）を追加して ON にする
 - 権限付与後はアプリを再起動してから再テストする
 - Bluetooth 設定で「接続済み」と表示されていても、アプリ側の GATT 権限（暗号化必須 read/write/notify）が満たされているかは別観点で確認する
 
@@ -229,17 +240,17 @@
 
 ```
 ./
-├── MacPeripheralHello/
+├── SlidePeripheral/
 │   ├── project.yml
-│   ├── MacPeripheralHello.xcodeproj  ← Xcode で開く
-│   └── Sources/MacPeripheralHello/
-│       ├── MacPeripheralHelloApp.swift
+│   ├── SlidePeripheral.xcodeproj  ← Xcode で開く
+│   └── Sources/SlidePeripheral/
+│       ├── SlidePeripheralApp.swift
 │       └── ContentView.swift
-├── iPhoneCentralHello/
+├── SlideRemote/
 │   ├── project.yml
-│   ├── iPhoneCentralHello.xcodeproj  ← Xcode で開く
-│   └── Sources/iPhoneCentralHello/
-│       ├── iPhoneCentralHelloApp.swift
+│   ├── SlideRemote.xcodeproj  ← Xcode で開く
+│   └── Sources/SlideRemote/
+│       ├── SlideRemoteApp.swift
 │       └── ContentView.swift
 └── README.md
 ```
@@ -251,15 +262,15 @@
 ### Mac 側を開く
 
 ```sh
-open MacPeripheralHello/MacPeripheralHello.xcodeproj
+open SlidePeripheral/SlidePeripheral.xcodeproj
 ```
 
-Xcode で Scheme: `MacPeripheralHello`、実行先: `My Mac` を選んで Run。
+Xcode で Scheme: `SlidePeripheral`、実行先: `My Mac` を選んで Run。
 
 ### iPhone 側を開く
 
 ```sh
-open iPhoneCentralHello/iPhoneCentralHello.xcodeproj
+open SlideRemote/SlideRemote.xcodeproj
 ```
 
 iPhone を USB 接続 → ロック解除 → Xcode で実行先を iPhone に変更して Run。
@@ -267,23 +278,23 @@ iPhone を USB 接続 → ロック解除 → Xcode で実行先を iPhone に�
 ### project.yml を変更した場合は再生成が必要
 
 ```sh
-cd MacPeripheralHello && xcodegen generate
-cd ../iPhoneCentralHello && xcodegen generate
+cd SlidePeripheral && xcodegen generate
+cd ../SlideRemote && xcodegen generate
 ```
 
 任意の場所から実行する場合（Git 管理向け）:
 
 ```sh
 cd "$(git rev-parse --show-toplevel)"
-open MacPeripheralHello/MacPeripheralHello.xcodeproj
-open iPhoneCentralHello/iPhoneCentralHello.xcodeproj
-cd MacPeripheralHello && xcodegen generate
-cd ../iPhoneCentralHello && xcodegen generate
+open SlidePeripheral/SlidePeripheral.xcodeproj
+open SlideRemote/SlideRemote.xcodeproj
+cd SlidePeripheral && xcodegen generate
+cd ../SlideRemote && xcodegen generate
 ```
 
 補足（Scheme 再発防止）:
-- `MacPeripheralHello/project.yml` に `schemes` を明示し `shared: true` を設定済み
-- 再生成後に `MacPeripheralHello.xcodeproj/xcshareddata/xcschemes/MacPeripheralHello.xcscheme` が存在することを確認
+- `SlidePeripheral/project.yml` に `schemes` を明示し `shared: true` を設定済み
+- 再生成後に `SlidePeripheral.xcodeproj/xcshareddata/xcschemes/SlidePeripheral.xcscheme` が存在することを確認
 
 ---
 

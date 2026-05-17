@@ -1,9 +1,9 @@
-# BLE Hello Starters
+# BLE Slide Remote Starters
 
 This workspace contains two starter apps for your BLE verification setup.
 
-- `MacPeripheralHello`: macOS SwiftUI app for the future BLE peripheral role.
-- `iPhoneCentralHello`: iOS SwiftUI app (iPhone) for the future BLE central role.
+- `SlidePeripheral`: macOS SwiftUI app for the future BLE peripheral role.
+- `SlideRemote`: iOS SwiftUI app (iPhone) for the future BLE central role.
 
 ## Prerequisites
 
@@ -30,23 +30,23 @@ sudo xcodebuild -license
 ## Generate Projects
 
 ```sh
-cd MacPeripheralHello && xcodegen generate
-cd ../iPhoneCentralHello && xcodegen generate
+cd SlidePeripheral && xcodegen generate
+cd ../SlideRemote && xcodegen generate
 ```
 
 ## Open in Xcode
 
 ```sh
-open MacPeripheralHello/MacPeripheralHello.xcodeproj
-open iPhoneCentralHello/iPhoneCentralHello.xcodeproj
+open SlidePeripheral/SlidePeripheral.xcodeproj
+open SlideRemote/SlideRemote.xcodeproj
 ```
 
 If you run commands from outside the repository root, move to the Git top-level first:
 
 ```sh
 cd "$(git rev-parse --show-toplevel)"
-open MacPeripheralHello/MacPeripheralHello.xcodeproj
-open iPhoneCentralHello/iPhoneCentralHello.xcodeproj
+open SlidePeripheral/SlidePeripheral.xcodeproj
+open SlideRemote/SlideRemote.xcodeproj
 ```
 
 ## Build from Terminal
@@ -54,15 +54,15 @@ open iPhoneCentralHello/iPhoneCentralHello.xcodeproj
 macOS app:
 
 ```sh
-cd MacPeripheralHello
+cd SlidePeripheral
 xcodegen generate
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project MacPeripheralHello.xcodeproj -scheme MacPeripheralHello -sdk macosx build
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project SlidePeripheral.xcodeproj -scheme SlidePeripheral -sdk macosx build
 ```
 
 iPhone app for simulator:
 
 ```sh
-cd iPhoneCentralHello
+cd SlideRemote
 xcodegen generate
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project iPhoneCentralHello.xcodeproj -scheme iPhoneCentralHello -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' build
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project SlideRemote.xcodeproj -scheme SlideRemote -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' build
 ```

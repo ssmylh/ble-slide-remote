@@ -1,19 +1,19 @@
-name: iPhoneCentralHello
+name: SlideRemote
 options:
   minimumXcodeGenVersion: 2.45.0
 settings:
   base:
-    PRODUCT_BUNDLE_IDENTIFIER: com.ssmylh.iphonecentralhello
+    PRODUCT_BUNDLE_IDENTIFIER: com.ssmylh.slideremote
 targets:
-  iPhoneCentralHello:
+  SlideRemote:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
     sources:
-      - Sources/iPhoneCentralHello
+      - Sources/SlideRemote
     settings:
       base:
-        PRODUCT_NAME: iPhoneCentralHello
+        PRODUCT_NAME: SlideRemote
         SWIFT_VERSION: 6.0
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "BLE Central testing to discover and connect to Mac"

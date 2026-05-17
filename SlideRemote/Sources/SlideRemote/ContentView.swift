@@ -241,7 +241,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("iPhone BLE Central")
+            Text("BLE Slide Remote")
                 .font(.largeTitle)
 
             Text(viewModel.bluetoothStateText)

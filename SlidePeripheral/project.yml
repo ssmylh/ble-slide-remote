@@ -1,29 +1,29 @@
-name: MacPeripheralHello
+name: SlidePeripheral
 options:
   minimumXcodeGenVersion: 2.45.0
 settings:
   base:
-    PRODUCT_BUNDLE_IDENTIFIER: com.ssmylh.macperipheralhello
+    PRODUCT_BUNDLE_IDENTIFIER: com.ssmylh.slideperipheral
 targets:
-  MacPeripheralHello:
+  SlidePeripheral:
     type: application
     platform: macOS
     deploymentTarget: "14.0"
     sources:
-      - Sources/MacPeripheralHello
+      - Sources/SlidePeripheral
     settings:
       base:
-        PRODUCT_NAME: MacPeripheralHello
+        PRODUCT_NAME: SlidePeripheral
         SWIFT_VERSION: 6.0
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "BLE Peripheral testing from Mac to iPhone"
 
 schemes:
-  MacPeripheralHello:
+  SlidePeripheral:
     shared: true
     build:
       targets:
-        MacPeripheralHello: all
+        SlidePeripheral: all
     run:
       config: Debug

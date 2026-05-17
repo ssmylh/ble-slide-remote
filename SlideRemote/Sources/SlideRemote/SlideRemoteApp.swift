@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct MacPeripheralHelloApp: App {
+struct SlideRemoteApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()

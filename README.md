@@ -66,3 +66,7 @@ cd SlideRemote
 xcodegen generate
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project SlideRemote.xcodeproj -scheme SlideRemote -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' build
 ```
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).

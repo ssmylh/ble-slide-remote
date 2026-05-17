@@ -33,6 +33,7 @@
 - [x] `SlideRemote` 作成・iPhone 実機で Hello, World 表示確認済み
 - [x] iPhone の Developer Mode ON 済み
 - [x] iPhone の開発者証明書信頼設定済み（設定 → 一般 → VPN とデバイス管理）
+- [x] MIT ライセンス（`LICENSE`）を追加済み
 
 ---
 

@@ -1,6 +1,6 @@
 # BLE 動作検証 進捗メモ
 
-最終更新: 2026-05-16
+最終更新: 2026-05-17（ペアリング/ボンディングの整理追記、Phase 4 残項目の確認手順を追加）
 
 ---
 
@@ -95,6 +95,12 @@
 - **暗号化必須の適用範囲**: 各 Characteristic の permissions/properties（一度ペアリング済みなら、その鍵を使って暗号化が必須の属性全てにアクセス可能）
 - つまり、Service UUID や Characteristic UUID に紐付くのではなく、BLE リンク層に紐付く
 
+**通常の Bluetooth ペアリングとの関係（整理）:**
+
+- 見た目（設定画面）ではどちらも「登録済み/接続済み」として表示されるため、同じに見えることが多い
+- ただし技術的には、通常 Bluetooth（BR/EDR）と BLE はリンク方式が異なる
+- 本プロジェクトは BLE のボンディング鍵を再利用し、GATT の read/write/notify のアクセス制御（暗号化必須）まで使っている点が実装上の要点
+
 実施ログ:
 
 | 日時 | 端末状態 | 操作 | 結果 | 判定 |
@@ -146,6 +152,76 @@
 - [x] 非暗号化では `read` / `notify` が通らない
 - [x] ペアリング承認後は `read` / `notify` が成功する
 - [x] 再接続時に期待どおりボンディングが再利用される
+
+---
+
+## 次のプロジェクト：スライド支援（PDF プレビューリモコン）
+
+方針: BLE を使って iPhone から Mac の PDF プレビューのページ送りをリモート操作する。
+
+### 実装方針
+
+- **方法**: キーボードイベント送信（CGEvent API）で PageDown/PageUp キーをシミュレート
+- **対応アプリ**: Preview.app のほか、Keynote / PowerPoint など矢印キー対応アプリ全般対応予定
+- **UIフロー**:
+  - iPhone: 「前ページ」「次ページ」ボタンで BLE コマンド送信
+  - Mac: BLE コマンド受け取り → CGEvent で キーボード入力を発火
+  - 通信は既存の暗号化ペアリング リンク上で実行
+
+### 初回セットアップ時の注意
+
+- macOS の仕様により、CGEvent でキー入力を送るにはアクセシビリティ権限が必要
+- 設定場所: システム設定 → プライバシーとセキュリティ → アクセシビリティ
+- `MacPeripheralHello`（必要に応じて `Xcode` も）を追加して ON にする
+- 権限付与後はアプリを再起動してから再テストする
+- Bluetooth 設定で「接続済み」と表示されていても、アプリ側の GATT 権限（暗号化必須 read/write/notify）が満たされているかは別観点で確認する
+
+### 実装タスク
+
+#### Phase 1: Mac Peripheral 側の拡張
+
+- [x] BLE コマンドタイプの定義（"prev", "next" など）
+- [x] Characteristic に write-without-response を追加（Mac の Peripheral が iPhone からコマンド受け取り用）
+- [x] コマンド受信ハンドラーを実装
+- [x] CGEvent でキーボード入力をシミュレート（PageDown / PageUp）
+
+#### Phase 2: iPhone Central 側の UI 追加
+
+- [x] ContentView に「前」「次」ボタンを追加
+- [x] ボタンタップで Mac に BLE コマンド送信
+- [x] 送信結果（成功/失敗）をログ表示
+
+#### Phase 3: 実機テスト
+
+- [x] Mac / iPhone 両アプリのビルドが通ることを確認
+- [x] Preview.app を開いて PDF を表示
+- [x] iPhone ボタンでページ送り操作が効くことを確認
+
+#### Phase 4: 完成条件
+
+- [x] Mac 最前面に Preview.app がある時、iPhone から確実にページ送りが可能
+- [x] ボタン連打時のキュー処理を確認（複数コマンドが正しく順序実行される）
+- [x] エラーハンドリング（受信失敗時など）をログで可視化
+
+残り 1 項目（エラーハンドリング可視化）の最短確認手順:
+
+1. 正常状態で 1 回 `Next` を押し、通常ログ（送信/受信/書き込み ACK）が出ることを確認
+2. iPhone 側 Bluetooth を OFF にして `Next` を押し、送信不能ログ（未接続または書き込みエラー）が出ることを確認
+3. iPhone 側 Bluetooth を ON に戻して再接続し、再び `Next` が正常動作することを確認
+4. Mac 側アクセシビリティを一時的に OFF にして `Next` を押し、`Cannot post keyboard event: Accessibility permission is required` が出ることを確認
+5. アクセシビリティを ON に戻し、アプリ再起動後に `Next` が復帰することを確認
+
+実施メモ（2026-05-17）:
+
+- 手順 2 を確認済み: iPhone 側 Bluetooth を OFF にした状態で `Next` を押し、`Cannot send command: Bluetooth is not powered on` を確認
+- 手順 3 を確認済み: iPhone 側 Bluetooth を ON に戻して `Start Scan` で再接続後、`Next` が正常動作することを確認
+- 手順 4 を確認済み: Mac 側アクセシビリティを OFF にした状態で `Next` を押し、`Cannot post keyboard event: Accessibility permission is required` を確認
+- 手順 5 を確認済み: アクセシビリティを ON に戻してアプリ再起動後、`Next` の正常動作復帰を確認
+
+判定基準（チェックを [x] にしてよい条件）:
+
+- 異常時に iPhone または Mac のいずれかで失敗理由が明確なログとして見える
+- 復旧操作（Bluetooth 再 ON / 権限再 ON）後に正常動作へ戻る
 
 ---
 

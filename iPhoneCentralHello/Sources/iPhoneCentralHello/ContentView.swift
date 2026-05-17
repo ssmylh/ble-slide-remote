@@ -10,9 +10,11 @@ final class CentralViewModel: NSObject, ObservableObject, CBCentralManagerDelega
 
     private let serviceUUID = CBUUID(string: "12345678-1234-5678-1234-56789ABCDEF0")
     private let characteristicUUID = CBUUID(string: "12345678-1234-5678-1234-56789ABCDEF1")
+    private let commandCharacteristicUUID = CBUUID(string: "12345678-1234-5678-1234-56789ABCDEF2")
 
     private var centralManager: CBCentralManager!
     private var connectedPeripheral: CBPeripheral?
+    private var commandCharacteristic: CBCharacteristic?
     private var isScanning = false
 
     override init() {
@@ -41,6 +43,45 @@ final class CentralViewModel: NSObject, ObservableObject, CBCentralManagerDelega
         appendLog("Scan started for service UUID")
     }
 
+    func sendCommand(_ command: String) {
+        guard centralManager.state == .poweredOn else {
+            appendLog("Cannot send command: Bluetooth is not powered on")
+            return
+        }
+
+        guard let peripheral = connectedPeripheral,
+              let characteristic = commandCharacteristic else {
+            appendLog("Cannot send command: not connected or characteristic not found")
+            return
+        }
+
+        guard peripheral.state == .connected else {
+            appendLog("Cannot send command: peripheral is not connected")
+            return
+        }
+
+        guard let data = command.data(using: .utf8) else {
+            appendLog("Failed to encode command: \(command)")
+            return
+        }
+
+        if characteristic.properties.contains(.write) {
+            peripheral.writeValue(data, for: characteristic, type: .withResponse)
+            appendLog("Requested command write (withResponse): \(command)")
+        } else {
+            peripheral.writeValue(data, for: characteristic, type: .withoutResponse)
+            appendLog("Requested command write (withoutResponse): \(command)")
+        }
+    }
+
+    func sendPreviousPageCommand() {
+        sendCommand("prev")
+    }
+
+    func sendNextPageCommand() {
+        sendCommand("next")
+    }
+
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
         case .poweredOn:
@@ -49,15 +90,19 @@ final class CentralViewModel: NSObject, ObservableObject, CBCentralManagerDelega
         case .poweredOff:
             bluetoothStateText = "Bluetooth is OFF"
             appendLog("State changed: poweredOff")
+            clearConnectionContext(reason: "Bluetooth powered off")
         case .unauthorized:
             bluetoothStateText = "Bluetooth permission denied"
             appendLog("State changed: unauthorized")
+            clearConnectionContext(reason: "Bluetooth unauthorized")
         case .unsupported:
             bluetoothStateText = "Bluetooth is unsupported"
             appendLog("State changed: unsupported")
+            clearConnectionContext(reason: "Bluetooth unsupported")
         case .resetting:
             bluetoothStateText = "Bluetooth resetting"
             appendLog("State changed: resetting")
+            clearConnectionContext(reason: "Bluetooth resetting")
         case .unknown:
             bluetoothStateText = "Bluetooth state unknown"
             appendLog("State changed: unknown")
@@ -97,6 +142,7 @@ final class CentralViewModel: NSObject, ObservableObject, CBCentralManagerDelega
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: (any Error)?) {
         appendLog("Disconnected")
         connectedPeripheral = nil
+        commandCharacteristic = nil
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: (any Error)?) {
@@ -108,7 +154,7 @@ final class CentralViewModel: NSObject, ObservableObject, CBCentralManagerDelega
         guard let services = peripheral.services else { return }
         for service in services where service.uuid == serviceUUID {
             appendLog("Service discovered")
-            peripheral.discoverCharacteristics([characteristicUUID], for: service)
+            peripheral.discoverCharacteristics([characteristicUUID, commandCharacteristicUUID], for: service)
         }
     }
 
@@ -119,10 +165,15 @@ final class CentralViewModel: NSObject, ObservableObject, CBCentralManagerDelega
         }
 
         guard let characteristics = service.characteristics else { return }
-        for characteristic in characteristics where characteristic.uuid == characteristicUUID {
-            appendLog("Characteristic discovered")
-            peripheral.readValue(for: characteristic)
-            peripheral.setNotifyValue(true, for: characteristic)
+        for characteristic in characteristics {
+            if characteristic.uuid == characteristicUUID {
+                appendLog("Message characteristic discovered")
+                peripheral.readValue(for: characteristic)
+                peripheral.setNotifyValue(true, for: characteristic)
+            } else if characteristic.uuid == commandCharacteristicUUID {
+                appendLog("Command characteristic discovered")
+                commandCharacteristic = characteristic
+            }
         }
     }
 
@@ -152,8 +203,36 @@ final class CentralViewModel: NSObject, ObservableObject, CBCentralManagerDelega
         appendLog(characteristic.isNotifying ? "Notification enabled" : "Notification disabled")
     }
 
+    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: (any Error)?) {
+        if let error {
+            appendLog("Write error: \(error.localizedDescription)")
+            return
+        }
+
+        if characteristic.uuid == commandCharacteristicUUID {
+            appendLog("Command write acknowledged")
+        }
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
+        let invalidated = invalidatedServices.map { $0.uuid.uuidString }.joined(separator: ", ")
+        appendLog("Services modified: \(invalidated)")
+
+        commandCharacteristic = nil
+        peripheral.discoverServices([serviceUUID])
+        appendLog("Rediscovering services after modification")
+    }
+
     private func appendLog(_ text: String) {
         logs.insert(text, at: 0)
+    }
+
+    private func clearConnectionContext(reason: String) {
+        if connectedPeripheral != nil || commandCharacteristic != nil {
+            appendLog("Connection context cleared: \(reason)")
+        }
+        connectedPeripheral = nil
+        commandCharacteristic = nil
     }
 }
 
@@ -177,6 +256,31 @@ struct ContentView: View {
 
             Text("Received: \(viewModel.receivedMessage)")
                 .foregroundStyle(.secondary)
+
+            Divider()
+
+            Text("Slide Control")
+                .font(.headline)
+
+            HStack(spacing: 12) {
+                Button(action: { viewModel.sendPreviousPageCommand() }) {
+                    Label("Previous", systemImage: "arrowtriangle.left.fill")
+                        .frame(maxWidth: .infinity)
+                        .padding(12)
+                        .background(Color.blue)
+                        .foregroundStyle(.white)
+                        .cornerRadius(8)
+                }
+
+                Button(action: { viewModel.sendNextPageCommand() }) {
+                    Label("Next", systemImage: "arrowtriangle.right.fill")
+                        .frame(maxWidth: .infinity)
+                        .padding(12)
+                        .background(Color.blue)
+                        .foregroundStyle(.white)
+                        .cornerRadius(8)
+                }
+            }
 
             Divider()
 

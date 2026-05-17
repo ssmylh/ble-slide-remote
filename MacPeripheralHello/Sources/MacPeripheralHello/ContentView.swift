@@ -1,5 +1,13 @@
 import CoreBluetooth
 import SwiftUI
+import AppKit
+import ApplicationServices
+
+// MARK: - Command Types
+enum SlideCommand: String {
+    case previousPage = "prev"
+    case nextPage = "next"
+}
 
 final class PeripheralViewModel: NSObject, ObservableObject, CBPeripheralManagerDelegate {
     @Published var statusText = "Bluetooth initializing..."
@@ -7,15 +15,21 @@ final class PeripheralViewModel: NSObject, ObservableObject, CBPeripheralManager
 
     private let serviceUUID = CBUUID(string: "12345678-1234-5678-1234-56789ABCDEF0")
     private let characteristicUUID = CBUUID(string: "12345678-1234-5678-1234-56789ABCDEF1")
+    private let commandCharacteristicUUID = CBUUID(string: "12345678-1234-5678-1234-56789ABCDEF2")
     private let payload = Data("Hello from MacPeripheralHello".utf8)
 
     private var peripheralManager: CBPeripheralManager!
     private var messageCharacteristic: CBMutableCharacteristic?
+    private var commandCharacteristic: CBMutableCharacteristic?
+    private var didRequestAccessibilityPrompt = false
 
     override init() {
         super.init()
         peripheralManager = CBPeripheralManager(delegate: self, queue: nil)
         appendLog("CBPeripheralManager created")
+        appendLog("Bundle ID: \(Bundle.main.bundleIdentifier ?? "(nil)")")
+        appendLog("Bundle Path: \(Bundle.main.bundlePath)")
+        appendLog(AXIsProcessTrusted() ? "Accessibility permission: granted" : "Accessibility permission: NOT granted")
     }
 
     func peripheralManagerDidUpdateState(_ peripheral: CBPeripheralManager) {
@@ -88,6 +102,31 @@ final class PeripheralViewModel: NSObject, ObservableObject, CBPeripheralManager
         appendLog("Read request served")
     }
 
+    func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
+        for request in requests {
+            guard request.characteristic.uuid == commandCharacteristicUUID else {
+                peripheral.respond(to: request, withResult: .attributeNotFound)
+                continue
+            }
+
+            guard let data = request.value, let commandString = String(data: data, encoding: .utf8) else {
+                peripheral.respond(to: request, withResult: .invalidAttributeValueLength)
+                appendLog("Invalid command data received")
+                continue
+            }
+
+            appendLog("Command received: \(commandString)")
+
+            if let command = SlideCommand(rawValue: commandString) {
+                handleSlideCommand(command)
+                peripheral.respond(to: request, withResult: .success)
+            } else {
+                peripheral.respond(to: request, withResult: .requestNotSupported)
+                appendLog("Unknown command: \(commandString)")
+            }
+        }
+    }
+
     func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral, didSubscribeTo characteristic: CBCharacteristic) {
         appendLog("Central subscribed to characteristic")
         guard let messageCharacteristic else {
@@ -99,23 +138,81 @@ final class PeripheralViewModel: NSObject, ObservableObject, CBPeripheralManager
         appendLog(sent ? "Notification sent" : "Notification queued")
     }
 
+    // MARK: - Slide Control via CGEvent
+    private func handleSlideCommand(_ command: SlideCommand) {
+        guard AXIsProcessTrusted() else {
+            requestAccessibilityPermissionIfNeeded(prompt: true)
+            appendLog("Cannot post keyboard event: Accessibility permission is required")
+            return
+        }
+
+        let frontmostApp = NSWorkspace.shared.frontmostApplication?.localizedName ?? "unknown"
+        appendLog("Frontmost app: \(frontmostApp)")
+
+        let keyCode: CGKeyCode
+        switch command {
+        case .previousPage:
+            keyCode = 0x7B // Left Arrow key code
+            appendLog("Sending Left Arrow")
+        case .nextPage:
+            keyCode = 0x7C // Right Arrow key code
+            appendLog("Sending Right Arrow")
+        }
+
+        guard let source = CGEventSource(stateID: .combinedSessionState) else {
+            appendLog("Failed to create CGEventSource")
+            return
+        }
+
+        let keyDownEvent = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true)
+        let keyUpEvent = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false)
+
+        keyDownEvent?.post(tap: .cghidEventTap)
+        usleep(50000) // 50ms delay
+        keyUpEvent?.post(tap: .cghidEventTap)
+
+        appendLog("Keyboard event posted: \(command.rawValue)")
+    }
+
     private func publishService() {
         peripheralManager.stopAdvertising()
         peripheralManager.removeAllServices()
 
-        // Enforce encrypted BLE link for read and notify access.
-        let characteristic = CBMutableCharacteristic(
+        // Characteristic 1: Read + Notify (message)
+        let messageChar = CBMutableCharacteristic(
             type: characteristicUUID,
             properties: [.read, .notify, .notifyEncryptionRequired],
             value: nil,
             permissions: [.readEncryptionRequired]
         )
-        messageCharacteristic = characteristic
+        messageCharacteristic = messageChar
+
+        // Characteristic 2: Write command
+        let commandChar = CBMutableCharacteristic(
+            type: commandCharacteristicUUID,
+            properties: [.write, .writeWithoutResponse],
+            value: nil,
+            permissions: [.writeEncryptionRequired]
+        )
+        commandCharacteristic = commandChar
 
         let service = CBMutableService(type: serviceUUID, primary: true)
-        service.characteristics = [characteristic]
+        service.characteristics = [messageChar, commandChar]
         peripheralManager.add(service)
-        appendLog("Published characteristic with encrypted read/notify required")
+        appendLog("Published 2 characteristics: message (read/notify) + command (write/writeWithoutResponse)")
+    }
+
+    private func requestAccessibilityPermissionIfNeeded(prompt: Bool) {
+        if prompt && didRequestAccessibilityPrompt {
+            return
+        }
+
+        let promptKey = "AXTrustedCheckOptionPrompt" as CFString
+        let options = [promptKey: prompt] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
+        if prompt {
+            didRequestAccessibilityPrompt = true
+        }
     }
 
     private func appendLog(_ text: String) {
